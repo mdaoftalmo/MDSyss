@@ -1,0 +1,55 @@
+# ═══════════════════════════════════════════════════════════════════════
+#  render.yaml — Render Blueprint (Node runtime, sem Docker)
+#  Deploy: New → Blueprint → Connect repo → Apply
+# ═══════════════════════════════════════════════════════════════════════
+
+databases:
+  - name: erp-mdv-db
+    plan: free
+    databaseName: erp_mdv
+    user: erp_user
+    region: oregon
+
+services:
+  # ── BACKEND (NestJS + Prisma) ──
+  - type: web
+    name: erp-mdv-api
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: apps/backend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: erp-mdv-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: BACKEND_CORS_ORIGIN
+        sync: false
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: RUN_SEED
+        value: "true"
+      - key: ADMIN_DEFAULT_PASSWORD
+        value: "mdv@2026!"
+
+  # ── FRONTEND (Next.js) ──
+  - type: web
+    name: erp-mdv-web
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: apps/frontend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NODE_ENV
+        value: production
